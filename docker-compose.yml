@@ -34,7 +34,7 @@ services:
       - .env
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.tinyauth.rule=PathPrefix(`/tinyauth`)"
+      - "traefik.http.routers.tinyauth.rule=PathPrefix(`/`)"
       - "traefik.http.routers.tinyauth.priority=1"
       - "traefik.http.routers.tinyauth.entrypoints=web"
       - "traefik.http.middlewares.tinyauth.forwardauth.address=http://tinyauth:3000/api/auth/traefik"

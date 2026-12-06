@@ -13,8 +13,8 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     command:
       - "--entrypoints.web.address=:80"
-      - "--providers.docker=true"
       - "--entrypoints.web.forwardedHeaders.insecure=true"
+      - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
       - "--providers.docker.network=proxy"
       - "--api.dashboard=true"
@@ -23,7 +23,8 @@ services:
       - "traefik.http.routers.traefik-dash.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik-dash.entrypoints=web"
       - "traefik.http.routers.traefik-dash.service=api@internal"
-      - "traefik.http.routers.traefik-dash.middlewares=tinyauth@docker"
+      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker"
+      - "traefik.http.middlewares.force-https.headers.customrequestheaders.X-Forwarded-Proto=https"
 
   tinyauth:
     image: ghcr.io/steveiliop56/tinyauth:v3
@@ -31,18 +32,14 @@ services:
     restart: unless-stopped
     networks:
       - proxy
+    ports:
+      - "127.0.0.1:3000:3000"
     env_file:
       - .env
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.tinyauth-api.rule=PathPrefix(`/api/user`) || PathPrefix(`/api/login`) || PathPrefix(`/api/logout`) || PathPrefix(`/api/oauth`) || PathPrefix(`/api/totp`)"
-      - "traefik.http.routers.tinyauth-api.priority=20"
-      - "traefik.http.routers.tinyauth-api.entrypoints=web"
-      - "traefik.http.routers.tinyauth.rule=PathPrefix(`/`)"
-      - "traefik.http.routers.tinyauth.priority=1"
-      - "traefik.http.routers.tinyauth.entrypoints=web"
       - "traefik.http.middlewares.tinyauth.forwardauth.address=http://tinyauth:3000/api/auth/traefik"
-
+      - "traefik.http.middlewares.tinyauth.forwardauth.trustForwardHeader=true"
   info-site:
     image: nginx:stable-alpine
     container_name: info-site

@@ -1,0 +1,37 @@
+services:
+  traefik:
+    image: traefik:v3.4
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - "--entrypoints.web.address=:80"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=proxy"
+
+  info-site:
+    image: nginx:stable-alpine
+    container_name: info-site
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./info-site:/usr/share/nginx/html:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.info.rule=PathPrefix(`/info`)"
+      - "traefik.http.routers.info.entrypoints=web"
+      - "traefik.http.middlewares.info-strip.stripprefix.prefixes=/info"
+      - "traefik.http.routers.info.middlewares=info-strip@docker"
+
+networks:
+  proxy:
+    name: proxy

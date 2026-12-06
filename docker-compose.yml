@@ -41,6 +41,7 @@ services:
       - "traefik.http.routers.tinyauth.priority=1"
       - "traefik.http.routers.tinyauth.entrypoints=web"
       - "traefik.http.middlewares.tinyauth.forwardauth.address=http://tinyauth:3000/api/auth/traefik"
+
   info-site:
     image: nginx:stable-alpine
     container_name: info-site

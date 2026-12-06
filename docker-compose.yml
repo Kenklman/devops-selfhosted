@@ -34,6 +34,9 @@ services:
       - .env
     labels:
       - "traefik.enable=true"
+      - "traefik.http.routers.tinyauth-api.rule=PathPrefix(`/api/user`) || PathPrefix(`/api/login`) || PathPrefix(`/api/logout`) || PathPrefix(`/api/oauth`) || PathPrefix(`/api/totp`)"
+      - "traefik.http.routers.tinyauth-api.priority=20"
+      - "traefik.http.routers.tinyauth-api.entrypoints=web"
       - "traefik.http.routers.tinyauth.rule=PathPrefix(`/`)"
       - "traefik.http.routers.tinyauth.priority=1"
       - "traefik.http.routers.tinyauth.entrypoints=web"

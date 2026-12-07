@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mijn Todo Lijst</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 500px;
+        margin: 40px auto;
+        padding: 0 16px;
+        background-color: #f4f6f8;
+        color: #222;
+      }
+
+      h1 {
+        font-size: 24px;
+        margin-bottom: 16px;
+      }
+      .add-form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+
+      .add-form input {
+        flex: 1;
+        padding: 8px 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+
+      /* Standaard knopstijl */
+      button {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        background-color: #2563eb;
+        color: white;
+      }
+
+      ul {
+        list-style: none;
+        padding: 0;
+      }
+
+      li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background-color: white;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-radius: 4px;
+        border: 1px solid #ddd;
+      }
+
+      .task-text {
+        word-break: break-word;
+      }
+
+      .done {
+        text-decoration: line-through;
+        color: #888;
+      }
+
+      .actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .btn-done {
+        background-color: #10b981;
+      }
+
+      .btn-delete {
+        background-color: #ef4444;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Todo Lijst</h1>
+    <form class="add-form" action="/add" method="post">
+      <input type="text" name="task" placeholder="Nieuwe taak..." required />
+      <button type="submit">Toevoegen</button>
+    </form>
+    <ul>
+      {% for todo in todos %}
+      <li>
+        <span class="task-text {% if todo.done %}done{% endif %}">
+          {{ todo.text }}
+        </span>
+
+        <div class="actions">
+          <form action="/toggle/{{ loop.index0 }}" method="post">
+            <button type="submit" class="btn-done">
+              {% if todo.done %}Heropen{% else %}Klaar{% endif %}
+            </button>
+          </form>
+
+          <form action="/delete/{{ loop.index0 }}" method="post">
+            <button type="submit" class="btn-delete">Wis</button>
+          </form>
+        </div>
+      </li>
+      {% else %}
+      <li>Geen taken op de lijst.</li>
+      {% endfor %}
+    </ul>
+  </body>
+</html>

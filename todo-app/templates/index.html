@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="nl">
   <head>
+    <base href="/todo/" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Mijn Todo Lijst</title>
@@ -83,7 +84,7 @@
   </head>
   <body>
     <h1>Todo Lijst</h1>
-    <form class="add-form" action="/add" method="post">
+    <form class="add-form" action="add" method="post">
       <input type="text" name="task" placeholder="Nieuwe taak..." required />
       <button type="submit">Toevoegen</button>
     </form>
@@ -95,13 +96,13 @@
         </span>
 
         <div class="actions">
-          <form action="/toggle/{{ loop.index0 }}" method="post">
+          <form action="toggle/{{ loop.index0 }}" method="post">
             <button type="submit" class="btn-done">
               {% if todo.done %}Heropen{% else %}Klaar{% endif %}
             </button>
           </form>
 
-          <form action="/delete/{{ loop.index0 }}" method="post">
+          <form action="delete/{{ loop.index0 }}" method="post">
             <button type="submit" class="btn-delete">Wis</button>
           </form>
         </div>

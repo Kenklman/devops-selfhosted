@@ -40,6 +40,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.middlewares.tinyauth.forwardauth.address=http://tinyauth:3000/api/auth/traefik"
       - "traefik.http.middlewares.tinyauth.forwardauth.trustForwardHeader=true"
+
   info-site:
     image: nginx:stable-alpine
     container_name: info-site
@@ -55,6 +56,59 @@ services:
       - "traefik.http.middlewares.info-strip.stripprefix.prefixes=/info"
       - "traefik.http.routers.info.middlewares=info-strip@docker"
 
+  freshrss:
+    image: freshrss/freshrss:1.24.3
+    container_name: freshrss
+    restart: unless-stopped
+    networks:
+      - proxy
+      - backend
+    depends_on:
+      - freshrss-db
+    volumes:
+      - freshrss-data:/var/www/FreshRSS/data
+      - freshrss-extensions:/var/www/FreshRSS/extensions
+    environment:
+      - TZ=Europe/Brussels
+      - CRON_MIN=*/20
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.freshrss.rule=PathPrefix(`/rss`)"
+      - "traefik.http.routers.freshrss.entrypoints=web"
+      - "traefik.http.middlewares.rss-strip.stripprefix.prefixes=/rss"
+      - "traefik.http.routers.freshrss.middlewares=force-https@docker,tinyauth@docker,rss-strip@docker"
+
+  freshrss-db:
+    image: mariadb:11.4
+    container_name: freshrss-db
+    restart: unless-stopped
+    networks:
+      - backend
+    environment:
+      - MYSQL_ROOT_PASSWORD_FILE=/run/secrets/db_root_password
+      - MYSQL_DATABASE=freshrss
+      - MYSQL_USER=freshrss
+      - MYSQL_PASSWORD_FILE=/run/secrets/db_password
+    secrets:
+      - db_root_password
+      - db_password
+    volumes:
+      - freshrss-db-data:/var/lib/mysql
+
+volumes:
+  freshrss-data:
+  freshrss-extensions:
+  freshrss-db-data:
+
+secrets:
+  db_root_password:
+    file: ./secrets/db_root_password.txt
+  db_password:
+    file: ./secrets/db_password.txt
+
 networks:
   proxy:
     name: proxy
+  backend:
+    name: backend
+    internal: true

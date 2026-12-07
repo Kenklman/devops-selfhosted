@@ -95,10 +95,30 @@ services:
     volumes:
       - freshrss-db-data:/var/lib/mysql
 
+  todo-app:
+    build:
+      context: ./todo-app
+    image: ghcr.io/kenklman/devops-todo-app:1.0.0
+    container_name: todo-app
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    volumes:
+      - todo-data:/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.todo.rule=PathPrefix(`/todo`)"
+      - "traefik.http.routers.todo.entrypoints=web"
+      - "traefik.http.middlewares.todo-strip.stripprefix.prefixes=/todo"
+      - "traefik.http.routers.todo.middlewares=force-https@docker,tinyauth@docker,todo-strip@docker"
+
 volumes:
   freshrss-data:
   freshrss-extensions:
   freshrss-db-data:
+  todo-data:
 
 secrets:
   db_root_password:

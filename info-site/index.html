@@ -1,12 +1,367 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Devops Project</title>
+    <title>Documentatie – Self-Hosted DevOps Stack (Elian)</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+        max-width: 860px;
+        margin: 32px auto;
+        padding: 0 20px;
+        background-color: #f8fafc;
+        color: #1e293b;
+      }
+      header {
+        border-bottom: 2px solid #cbd5e1;
+        padding-bottom: 12px;
+        margin-bottom: 24px;
+      }
+      nav {
+        background: #e2e8f0;
+        padding: 10px 14px;
+        border-radius: 6px;
+        margin-bottom: 24px;
+      }
+      nav a {
+        margin-right: 14px;
+        color: #1d4ed8;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      h1 {
+        color: #0f172a;
+        border-bottom: 2px solid #94a3b8;
+        padding-bottom: 6px;
+        margin-top: 36px;
+      }
+      h2 {
+        color: #1e40af;
+        margin-top: 28px;
+      }
+      h3 {
+        color: #334155;
+        margin-bottom: 6px;
+        margin-top: 14px;
+      }
+      .service-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+      }
+      pre {
+        background: #0f172a;
+        color: #f1f5f9;
+        padding: 14px;
+        border-radius: 6px;
+        overflow-x: auto;
+        font-size: 0.9rem;
+      }
+      code {
+        background: #e2e8f0;
+        padding: 2px 5px;
+        border-radius: 4px;
+        font-size: 0.92em;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+    </style>
   </head>
   <body>
-    <h1>Mijn self hosted devops project!</h1>
-    <p>Traefik reverse proxy en infopagina via https</p>
+    <header>
+      <h1>Self-Hosted DevOps Infrastructuur – Documentatie</h1>
+      <p>
+        Overzicht van de draaiende containers, technische keuzes en deployment
+        op mijn Ubuntu Server VM (<code>devopselian.tailf0b53b.ts.net</code>).
+      </p>
+    </header>
+
+    <nav>
+      <a href="#diensten">Diensten</a>
+      <a href="#deployment">Deployment</a>
+      <a href="/rss/">FreshRSS</a>
+      <a href="/todo/">Todo-app</a>
+      <a href="/logs">Dozzle</a>
+      <a href="/tools/">IT-Tools</a>
+      <a href="/dashboard/">Traefik Dashboard</a>
+    </nav>
+
+    <main>
+      <section id="diensten">
+        <h1>Diensten</h1>
+
+        <div class="service-card">
+          <h2>Traefik (v3.6)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            Traefik is een moderne reverse proxy en load balancer die inkomend
+            HTTP/HTTPS-verkeer opvangt en op basis van URL-paden doorstuurt naar
+            de juiste Docker-container op de server.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Ik heb voor Traefik gekozen omdat het naadloos samenwerkt met Docker
+            via container-labels. In plaats van handmatig configuratiebestanden
+            aan te passen zoals bij een klassieke Nginx reverse proxy, herkent
+            Traefik nieuwe services automatisch zodra ze opstarten op het
+            gedeelde <code>proxy</code>-netwerk.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            Traefik luistert lokaal op poort <code>127.0.0.1:8080</code> en
+            krijgt HTTPS-verkeer binnen via Tailscale. Met
+            <code>--providers.docker.exposedbydefault=false</code> zorg ik
+            ervoor dat containers alleen publiek bereikbaar worden als ik er
+            expliciet <code>traefik.enable=true</code> op zet. De Docker socket
+            is read-only (<code>:ro</code>) gemount en
+            <code>no-new-privileges:true</code> voorkomt privilege escalation.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>TinyAuth (v3)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            TinyAuth is een lichte Single Sign-On (SSO) en
+            forward-authentication service die een inlogscherm plaatst vóór
+            webapplicaties die zelf geen moderne authenticatie hebben.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Tools zoals het Traefik-dashboard, Dozzle en mijn eigen Todo-app wil
+            ik niet zomaar open op het internet zetten. Alternatieven zoals
+            Authelia of Authentik vond ik vrij zwaar en complex voor een kleine
+            homelab-stack; TinyAuth werkt met één simpele <code>.env</code>-file
+            en dekt precies wat ik nodig heb.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            TinyAuth draait op poort 3000 binnen het <code>proxy</code>-netwerk
+            en registreert een Traefik <code>forwardauth</code>-middleware
+            (<code>tinyauth@docker</code>). Elke beveiligde route roept deze
+            middleware aan waardoor je na één keer inloggen toegang hebt tot
+            alle afgeschermde diensten. Gevoelige variabelen (zoals het geheime
+            sleutelwoord en de gehashte wachtwoorden) zitten in
+            <code>.env</code>, dat via <code>.gitignore</code> buiten Git
+            blijft.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>Info-site (Nginx stable-alpine)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            Een statische webserver op basis van Nginx die deze
+            documentatiepagina host op het publieke pad <code>/info</code>.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Het is handig om één vaste plek te hebben waar uitgelegd staat hoe
+            de volledige stack in elkaar zit en welke URL's beschikbaar zijn.
+            Alpine Nginx is extreem licht en verbruikt nauwelijks geheugen.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            De map <code>./info-site</code> uit de repository wordt read-only
+            (<code>:ro</code>) gemount op <code>/usr/share/nginx/html</code>.
+            Traefik vangt <code>PathPrefix(`/info`)</code> op en gebruikt een
+            <code>stripprefix</code>-middleware zodat Nginx het verzoek gewoon
+            als <code>/</code> verwerkt. Deze pagina is bewust publiek zonder
+            TinyAuth.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>FreshRSS (1.24.3) &amp; MariaDB (11.4)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            FreshRSS is een zelfgehoste RSS-feedaggregator waarmee ik
+            nieuwsbronnen, techblogs en security-updates op één plek volg.
+            MariaDB dient als de relationele database waarin alle gebruikersdata
+            en artikels worden opgeslagen.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Ik wilde een praktische dagelijkse dienst met een echte externe
+            database in mijn stack. FreshRSS is snel, overzichtelijk en heeft
+            geen zware afhankelijkheden, en met MariaDB kan ik netjes een
+            geïsoleerd database-netwerk en Docker secrets toepassen.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            Deze opzet bestaat uit twee containers:
+            <code>freshrss</code> (bereikbaar op <code>/rss</code> achter
+            TinyAuth) en <code>freshrss-db</code>. De database hangt uitsluitend
+            aan het <code>backend</code>-netwerk (met
+            <code>internal: true</code>), zodat MariaDB volledig afgeschermd is
+            van het internet en het <code>proxy</code>-netwerk. Wachtwoorden
+            worden via Docker
+            <code>secrets</code> (<code>/run/secrets/...</code>) ingelezen en
+            alle data staat in named volumes (<code>freshrss-data</code>,
+            <code>freshrss-extensions</code> en <code>freshrss-db-data</code>).
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>Todo-app (Eigen Python Flask Applicatie)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            Een zelfgeschreven webapplicatie in Python (Flask), HTML en CSS
+            waarmee ik mijn persoonlijke takenlijst kan bijhouden, taken als
+            voltooid kan markeren en kan verwijderen, de takenlijst wordt ook
+            aanhoudend (persistent) bijgehouden.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Voor het project wilde ik een eigen applicatie containeriseren die
+            ik volledig zelf begrijp en vlot kan aanpassen. Een compacte
+            takenlijst is direct bruikbaar en maakt duidelijk hoe
+            applicatiecode, persistentie en reverse-proxy routing samenkomen.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            De image wordt gebouwd vanuit <code>./todo-app/Dockerfile</code> met
+            een multi-stage build op basis van <code>python:3.13-alpine</code>.
+            In de eerste stage worden de dependencies in een virtual environment
+            geïnstalleerd; in de tweede stage draait de app onder een niet-root
+            gebruiker (<code>USER 10001:10001</code>). Taken worden bewaard in
+            <code>/data/todos.json</code> via het named volume
+            <code>todo-data</code>, en in de HTML zorgt
+            <code>&lt;base href="/todo/" /&gt;</code> ervoor dat formulieren
+            goed werken achter Traefik.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>Dozzle (v8.12.14)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            Dozzle is een realtime webinterface om de stdout/stderr-logs van
+            alle draaiende Docker-containers live te bekijken en te doorzoeken
+            vanuit de browser.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Tijdens het testen en debuggen van containers is het veel sneller om
+            logs in een overzichtelijke web-UI te filteren dan telkens via SSH
+            handmatig <code>docker logs</code> uit te voeren. Dozzle slaat zelf
+            geen logs op en vraagt dus bijna geen extra opslag of RAM.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            Dozzle leest containerinformatie uit via een read-only mount op
+            <code>/var/run/docker.sock:ro</code> en is bereikbaar op
+            <code>/logs</code> achter TinyAuth. Door
+            <code>DOZZLE_BASE=/logs</code> mee te geven als environment variable
+            kent Dozzle zijn eigen subpad en is er geen extra
+            <code>stripprefix</code>-middleware nodig.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>IT-Tools (2024.10.22)</h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            IT-Tools is een verzameling handige offline-vriendelijke
+            hulpprogramma's voor developers en systeembeheerders (zoals
+            JSON-formatters, Base64-encoders, JWT-decoders en hash-generators).
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            In plaats van gevoelige tokens of configuratiefragmenten in
+            willekeurige publieke websites te plakken, heb ik deze tools liever
+            zelfgehost op mijn eigen server achter mijn eigen login.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            De container draait als statische frontend-app op het
+            <code>proxy</code>-netwerk onder <code>/tools</code>, afgeschermd
+            met <code>tinyauth@docker</code> en voorzien van een
+            <code>stripprefix</code>-middleware zodat de interne webserver alles
+            vanaf <code>/</code> serveert.
+          </p>
+        </div>
+      </section>
+
+      <section id="deployment">
+        <h1>Deployment</h1>
+        <p>
+          De volledige infrastructuur draait op een Ubuntu Server VM
+          (<code>devopselian</code>) en wordt declaratief beheerd vanuit één
+          GitHub-repository met Docker Compose. Alle image-versies zijn
+          vastgepind om onverwachte breaking changes bij herstarts te voorkomen.
+        </p>
+
+        <h2>Netwerk &amp; Publieke Bereikbaarheid</h2>
+        <p>
+          Om de server veilig bereikbaar te maken zonder poorten open te zetten
+          op mijn thuisrouter (port forwarding), gebruik ik
+          <strong>Tailscale</strong> in combinatie met
+          <strong>Tailscale Funnel / Serve</strong>. Tailscale verzorgt
+          automatisch een geldig TLS-certificaat voor het domein
+          <code>devopselian.tailf0b53b.ts.net</code>. Inkomend HTTPS-verkeer op
+          poort 443 wordt lokaal doorgestuurd naar Traefik op
+          <code>127.0.0.1:8080</code>, terwijl poort 8443 wordt gebruikt voor de
+          authenticatie-endpoints van TinyAuth op <code>127.0.0.1:3000</code>.
+        </p>
+        <p>Binnen Docker zijn twee gescheiden netwerken gedefinieerd:</p>
+        <ul>
+          <li>
+            <strong><code>proxy</code>:</strong> Verbindt Traefik en TinyAuth
+            met alle webapplicaties die van buitenaf benaderbaar moeten zijn.
+          </li>
+          <li>
+            <strong><code>backend</code> (<code>internal: true</code>):</strong>
+            Een volledig geïsoleerd intern netwerk zonder internettoegang,
+            uitsluitend gebruikt voor het verkeer tussen FreshRSS en de
+            MariaDB-database.
+          </li>
+        </ul>
+
+        <h2>Workflow &amp; GitHub Flow</h2>
+        <p>
+          Alle wijzigingen aan <code>docker-compose.yml</code>, de documentatie
+          of de eigen Todo-app worden lokaal ontwikkeld op een aparte
+          feature-branch (GitHub Flow). De <code>main</code>-branch is beschermd
+          via een GitHub Branch Ruleset, waardoor aanpassingen altijd eerst via
+          een Pull Request worden gecontroleerd en gemerged voordat ze op de
+          server worden uitgerold.
+        </p>
+
+        <h2>Stappenplan om deze stack zelf te deployen</h2>
+        <p>
+          Met de broncode uit de GitHub-repository kan de volledige omgeving als
+          volgt op een Linux-server met Docker en Docker Compose worden opgezet:
+        </p>
+        <pre><code># 1. Clone de repository naar de server
+git clone git@github.com:Kenklman/devops-selfhosted.git
+cd devops-selfhosted
+
+# 2. Maak het .env-bestand aan voor TinyAuth (APP_URL, SECRET, USERS)
+cp .env.example .env   # of vul handmatig APP_URL, SECRET en USERS in
+
+# 3. Maak de secrets-map en databasewachtwoorden aan (buiten Git)
+mkdir -p secrets &amp;&amp; chmod 700 secrets
+printf '%s' 'KiesEenSterkRootWachtwoord' &gt; secrets/db_root_password.txt
+printf '%s' 'KiesEenSterkDBWachtwoord' &gt; secrets/db_password.txt
+chmod 600 secrets/db_*.txt
+
+# 4. Bouw de eigen Todo-app en start alle 8 containers op de achtergrond
+docker compose up -d --build
+
+# 5. Koppel Tailscale Serve/Funnel aan Traefik (poort 8080) en TinyAuth (poort 3000)
+tailscale funnel --bg --https=443 http://127.0.0.1:8080
+tailscale funnel --bg --https=8443 http://127.0.0.1:3000</code></pre>
+      </section>
+    </main>
   </body>
 </html>

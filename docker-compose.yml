@@ -147,7 +147,7 @@ services:
       - "traefik.http.routers.kuma.rule=PathPrefix(`/`)"
       - "traefik.http.routers.kuma.priority=1"
       - "traefik.http.routers.kuma.entrypoints=web"
-      - "traefik.http.routers.kuma.middlewares=force-https@docker,tinyauth@docker"
+      - "traefik.http.routers.kuma.middlewares=tinyauth@docker"
 
 volumes:
   freshrss-data:

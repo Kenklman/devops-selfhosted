@@ -20,10 +20,11 @@ services:
       - "--api.dashboard=true"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik-dash.rule=PathPrefix(`/dashboard`) || PathPrefix(`/api`)"
+      - "traefik.http.routers.traefik-dash.rule=PathPrefix(`/traefik`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik-dash.entrypoints=web"
       - "traefik.http.routers.traefik-dash.service=api@internal"
-      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker"
+      - "traefik.http.middlewares.traefik-strip.stripprefix.prefixes=/traefik"
+      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker,traefik-strip@docker"
       - "traefik.http.middlewares.force-https.headers.customrequestheaders.X-Forwarded-Proto=https"
 
   tinyauth:
@@ -147,7 +148,7 @@ services:
       - "traefik.http.routers.kuma.rule=PathPrefix(`/`)"
       - "traefik.http.routers.kuma.priority=1"
       - "traefik.http.routers.kuma.entrypoints=web"
-      - "traefik.http.routers.kuma.middlewares=tinyauth@docker"
+      - "traefik.http.routers.kuma.middlewares=force-https@docker,tinyauth@docker"
 
 volumes:
   freshrss-data:

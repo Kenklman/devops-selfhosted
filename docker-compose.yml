@@ -132,26 +132,29 @@ services:
       - "traefik.http.routers.dozzle.entrypoints=web"
       - "traefik.http.routers.dozzle.middlewares=force-https@docker,tinyauth@docker"
 
-  it-tools:
-    image: corentinth/it-tools:2024.10.22-7ca5933
-    container_name: it-tools
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    container_name: uptime-kuma
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     networks:
       - proxy
+    volumes:
+      - uptime-kuma-data:/app/data
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.ittools.rule=PathPrefix(`/tools`)"
-      - "traefik.http.routers.ittools.entrypoints=web"
-      - "traefik.http.middlewares.tools-strip.stripprefix.prefixes=/tools"
-      - "traefik.http.routers.ittools.middlewares=force-https@docker,tinyauth@docker,tools-strip@docker"
+      - "traefik.http.routers.kuma.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.kuma.priority=1"
+      - "traefik.http.routers.kuma.entrypoints=web"
+      - "traefik.http.routers.kuma.middlewares=force-https@docker,tinyauth@docker"
 
 volumes:
   freshrss-data:
   freshrss-extensions:
   freshrss-db-data:
   todo-data:
+  uptime-kuma-data:
 
 secrets:
   db_root_password:

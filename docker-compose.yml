@@ -26,7 +26,7 @@ services:
       - "traefik.http.routers.traefik-dash.priority=100"
       - "traefik.http.middlewares.traefik-dash-rewrite.replacepathregex.regex=^/traefik/?(.*)"
       - "traefik.http.middlewares.traefik-dash-rewrite.replacepathregex.replacement=/dashboard/$$1"
-      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker,traefik-dash-rewrite@docker"
+      - "traefik.http.routers.traefik-dash.middlewares=tinyauth@docker,traefik-dash-rewrite@docker"
 
   tinyauth:
     image: ghcr.io/steveiliop56/tinyauth:v3
@@ -78,7 +78,7 @@ services:
       - "traefik.http.routers.freshrss.rule=PathPrefix(`/rss`)"
       - "traefik.http.routers.freshrss.entrypoints=web"
       - "traefik.http.middlewares.rss-strip.stripprefix.prefixes=/rss"
-      - "traefik.http.routers.freshrss.middlewares=force-https@docker,tinyauth@docker,rss-strip@docker"
+      - "traefik.http.routers.freshrss.middlewares=tinyauth@docker,rss-strip@docker"
 
   freshrss-db:
     image: mariadb:11.4
@@ -114,7 +114,7 @@ services:
       - "traefik.http.routers.todo.rule=PathPrefix(`/todo`)"
       - "traefik.http.routers.todo.entrypoints=web"
       - "traefik.http.middlewares.todo-strip.stripprefix.prefixes=/todo"
-      - "traefik.http.routers.todo.middlewares=force-https@docker,tinyauth@docker,todo-strip@docker"
+      - "traefik.http.routers.todo.middlewares=tinyauth@docker,todo-strip@docker"
 
   dozzle:
     image: amir20/dozzle:v8.12.14
@@ -132,7 +132,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.dozzle.rule=PathPrefix(`/logs`)"
       - "traefik.http.routers.dozzle.entrypoints=web"
-      - "traefik.http.routers.dozzle.middlewares=force-https@docker,tinyauth@docker"
+      - "traefik.http.routers.dozzle.middlewares=tinyauth@docker"
 
   uptime-kuma:
     image: louislam/uptime-kuma:1.23.16
@@ -149,7 +149,7 @@ services:
       - "traefik.http.routers.kuma.rule=PathPrefix(`/`)"
       - "traefik.http.routers.kuma.priority=1"
       - "traefik.http.routers.kuma.entrypoints=web"
-      - "traefik.http.routers.kuma.middlewares=force-https@docker,tinyauth@docker"
+      - "traefik.http.routers.kuma.middlewares=tinyauth@docker"
 
 volumes:
   freshrss-data:

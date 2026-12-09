@@ -6,30 +6,37 @@
     <title>Documentatie – Self-Hosted DevOps Stack (Elian)</title>
     <style>
       body {
-        font-family: Arial, sans-serif;
-        line-height: 1.6;
-        max-width: 860px;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Arial,
+          sans-serif;
+        line-height: 1.65;
+        max-width: 920px;
         margin: 32px auto;
-        padding: 0 20px;
+        padding: 0 20px 48px;
         background-color: #f8fafc;
         color: #1e293b;
       }
       header {
         border-bottom: 2px solid #cbd5e1;
-        padding-bottom: 12px;
+        padding-bottom: 14px;
         margin-bottom: 24px;
       }
       nav {
         background: #e2e8f0;
-        padding: 10px 14px;
-        border-radius: 6px;
-        margin-bottom: 24px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin-bottom: 28px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
       }
       nav a {
-        margin-right: 14px;
         color: #1d4ed8;
         text-decoration: none;
-        font-weight: bold;
+        font-weight: 600;
       }
       nav a:hover {
         text-decoration: underline;
@@ -38,35 +45,67 @@
         color: #0f172a;
         border-bottom: 2px solid #94a3b8;
         padding-bottom: 6px;
-        margin-top: 36px;
+        margin-top: 38px;
+      }
+      header h1 {
+        border-bottom: none;
+        margin-top: 0;
+        padding-bottom: 0;
       }
       h2 {
         color: #1e40af;
-        margin-top: 28px;
+        margin-top: 26px;
       }
       h3 {
         color: #334155;
         margin-bottom: 6px;
         margin-top: 14px;
+        font-size: 1.02rem;
       }
       .service-card {
         background: #ffffff;
         border: 1px solid #cbd5e1;
         border-radius: 8px;
-        padding: 16px 20px;
+        padding: 18px 22px;
         margin-bottom: 20px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      }
+      .service-card h2 {
+        margin-top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .badge {
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .badge.public {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .badge.internal {
+        background: #fef3c7;
+        color: #92400e;
       }
       pre {
         background: #0f172a;
         color: #f1f5f9;
-        padding: 14px;
-        border-radius: 6px;
+        padding: 16px;
+        border-radius: 8px;
         overflow-x: auto;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
+        line-height: 1.5;
       }
       code {
         background: #e2e8f0;
-        padding: 2px 5px;
+        padding: 2px 6px;
         border-radius: 4px;
         font-size: 0.92em;
       }
@@ -74,33 +113,171 @@
         background: none;
         padding: 0;
       }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        margin: 18px 0 24px;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      th {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 14px;
+        border-top: 1px solid #cbd5e1;
+        color: #64748b;
+        font-size: 0.88rem;
+      }
     </style>
   </head>
   <body>
     <header>
       <h1>Self-Hosted DevOps Infrastructuur – Documentatie</h1>
       <p>
-        Overzicht van de draaiende containers, technische keuzes en deployment
-        op mijn Ubuntu Server VM (<code>devopselian.tailf0b53b.ts.net</code>).
+        Overzicht van de draaiende containers, technische keuzes, architectuur,
+        backups en CI/CD op mijn Ubuntu Server VM
+        (<code>devopselian.tailf0b53b.ts.net</code>).
       </p>
     </header>
 
     <nav>
-      <a href="#diensten">Diensten</a>
+      <a href="#architectuur">Architectuur &amp; Netwerk</a>
+      <a href="#diensten">Diensten (8 containers)</a>
+      <a href="#operations">Backups &amp; CI/CD</a>
       <a href="#deployment">Deployment</a>
+      <a href="/">Uptime Kuma (/)</a>
       <a href="/rss/">FreshRSS</a>
       <a href="/todo/">Todo-app</a>
       <a href="/logs">Dozzle</a>
-      <a href="/tools/">IT-Tools</a>
-      <a href="/dashboard/">Traefik Dashboard</a>
+      <a href="/traefik/">Traefik Dashboard</a>
     </nav>
 
     <main>
+      <section id="architectuur">
+        <h1>Architectuur &amp; Netwerkschema</h1>
+        <p>
+          De volledige stack draait declaratief via Docker Compose op een Ubuntu
+          Server VM. Al het inkomende verkeer loopt versleuteld via
+          <strong>Tailscale Serve</strong> (poort 443 en 8443) naar
+          <strong>Traefik</strong>, zonder dat er poorten op de thuisrouter
+          hoeven open te staan. Gevoelige diensten zijn centraal afgeschermd met
+          <strong>TinyAuth SSO</strong>, terwijl de database volledig geïsoleerd
+          draait op het interne <code>backend</code>-netwerk.
+        </p>
+
+        <pre><code>[Gebruiker / Browser]
+        │  HTTPS (443: applicaties | 8443: TinyAuth SSO)
+        ▼
+[Tailscale Serve] ──► [127.0.0.1:8080]
+                            │
+                            ▼
+                ┌───────────────────────┐
+                │   Traefik v3.6        │  (Reverse Proxy)
+                └───────────┬───────────┘
+                            │  Docker netwerk: proxy
+   ┌────────────┬───────────┼───────────┬────────────┬────────────┬────────────┐
+   ▼            ▼           ▼           ▼            ▼            ▼            ▼
+[TinyAuth]  [info-site]  [Uptime]   [Todo-app]   [FreshRSS]    [Dozzle]   [/traefik]
+(SSO Auth)  (Publiek)     Kuma (/)   (Eigen app)     │         (/logs)    (Dashboard)
+                                                     │
+                                                     │ Docker netwerk: backend (internal: true)
+                                                     ▼
+                                              [freshrss-db]
+                                              (MariaDB 11.4 + Secrets)</code></pre>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Container</th>
+              <th>Route</th>
+              <th>Toegang</th>
+              <th>Netwerk(en)</th>
+              <th>Persistentie</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>traefik</strong> (v3.6)</td>
+              <td><code>/traefik</code></td>
+              <td>TinyAuth SSO</td>
+              <td><code>proxy</code></td>
+              <td>Docker labels (stateless)</td>
+            </tr>
+            <tr>
+              <td><strong>tinyauth</strong> (v3)</td>
+              <td><code>:8443</code></td>
+              <td>SSO Portal</td>
+              <td><code>proxy</code></td>
+              <td><code>.env</code> (buiten Git)</td>
+            </tr>
+            <tr>
+              <td><strong>info-site</strong> (Nginx)</td>
+              <td><code>/info</code></td>
+              <td>Publiek</td>
+              <td><code>proxy</code></td>
+              <td><code>./info-site:ro</code></td>
+            </tr>
+            <tr>
+              <td><strong>uptime-kuma</strong></td>
+              <td><code>/</code></td>
+              <td>TinyAuth SSO</td>
+              <td><code>proxy</code></td>
+              <td><code>uptime-kuma-data</code> (SQLite)</td>
+            </tr>
+            <tr>
+              <td><strong>todo-app</strong> (Eigen build)</td>
+              <td><code>/todo</code></td>
+              <td>TinyAuth SSO</td>
+              <td><code>proxy</code></td>
+              <td><code>todo-data</code></td>
+            </tr>
+            <tr>
+              <td><strong>freshrss</strong> (1.24.3)</td>
+              <td><code>/rss</code></td>
+              <td>TinyAuth SSO</td>
+              <td><code>proxy</code>, <code>backend</code></td>
+              <td>
+                <code>freshrss-data</code>, <code>freshrss-extensions</code>
+              </td>
+            </tr>
+            <tr>
+              <td><strong>freshrss-db</strong> (MariaDB 11.4)</td>
+              <td>Intern</td>
+              <td>Docker Secrets</td>
+              <td><code>backend</code></td>
+              <td><code>freshrss-db-data</code></td>
+            </tr>
+            <tr>
+              <td><strong>dozzle</strong> (v8.12.14)</td>
+              <td><code>/logs</code></td>
+              <td>TinyAuth SSO</td>
+              <td><code>proxy</code></td>
+              <td>Read-only Docker socket</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
       <section id="diensten">
         <h1>Diensten</h1>
 
         <div class="service-card">
-          <h2>Traefik (v3.6)</h2>
+          <h2>Traefik (v3.6) <span class="badge">/traefik</span></h2>
           <h3>Algemeen doel</h3>
           <p>
             Traefik is een moderne reverse proxy en load balancer die inkomend
@@ -109,11 +286,12 @@
           </p>
           <h3>Motivatie</h3>
           <p>
-            Ik heb voor Traefik gekozen omdat het naadloos samenwerkt met Docker
-            via container-labels. In plaats van handmatig configuratiebestanden
-            aan te passen zoals bij een klassieke Nginx reverse proxy, herkent
-            Traefik nieuwe services automatisch zodra ze opstarten op het
-            gedeelde <code>proxy</code>-netwerk.
+            Ik heb voor Traefik gekozen omdat het goed functioneerd met Docker
+            container-lables. Dit maakt het process simpeler op te zetten dan
+            een klassieke Nginx revercse proxy waarbij je handigmatig
+            configuratiebestanden moet aanpassen voor welke nieuwe service.
+            Traefik herkent automatisch nieuwe services zodra ze opstarten op
+            het gedeelde proxy netwerk.
           </p>
           <h3>Technische opmerkingen</h3>
           <p>
@@ -121,14 +299,16 @@
             krijgt HTTPS-verkeer binnen via Tailscale. Met
             <code>--providers.docker.exposedbydefault=false</code> zorg ik
             ervoor dat containers alleen publiek bereikbaar worden als ik er
-            expliciet <code>traefik.enable=true</code> op zet. De Docker socket
-            is read-only (<code>:ro</code>) gemount en
+            expliciet <code>traefik.enable=true</code> op zet. Het dashboard is
+            bereikbaar op <code>/traefik</code> via een
+            <code>stripprefix</code>-middleware, de Docker socket is read-only
+            (<code>:ro</code>) gemount en
             <code>no-new-privileges:true</code> voorkomt privilege escalation.
           </p>
         </div>
 
         <div class="service-card">
-          <h2>TinyAuth (v3)</h2>
+          <h2>TinyAuth (v3) <span class="badge">SSO :8443</span></h2>
           <h3>Algemeen doel</h3>
           <p>
             TinyAuth is een lichte Single Sign-On (SSO) en
@@ -137,11 +317,14 @@
           </p>
           <h3>Motivatie</h3>
           <p>
-            Tools zoals het Traefik-dashboard, Dozzle en mijn eigen Todo-app wil
-            ik niet zomaar open op het internet zetten. Alternatieven zoals
-            Authelia of Authentik vond ik vrij zwaar en complex voor een kleine
-            homelab-stack; TinyAuth werkt met één simpele <code>.env</code>-file
-            en dekt precies wat ik nodig heb.
+            Tools en services die aan het runnen zijn op mijn netwerk wil ik
+            niet zomaar publiek stellen voor onbekende mensen, hiervoor heb ik
+            TinyAuth gebruikt. Het geeft een login pagina bij elke site voor
+            ongewenste gebruikers buiten te houden. TinyAuth werkt met een
+            simpele .env file (dit aan .gitignore toegevoegd is). De loginsessie
+            wordt met een sessiecookie bijgehouden, hierdoor hoef je niet elke
+            keer opnieuw in te loggen als je al eerder ingelogd bent geweest met
+            je huide browsersessie
           </p>
           <h3>Technische opmerkingen</h3>
           <p>
@@ -157,7 +340,10 @@
         </div>
 
         <div class="service-card">
-          <h2>Info-site (Nginx stable-alpine)</h2>
+          <h2>
+            Info-site (Nginx stable-alpine)
+            <span class="badge public">Publiek /info</span>
+          </h2>
           <h3>Algemeen doel</h3>
           <p>
             Een statische webserver op basis van Nginx die deze
@@ -165,9 +351,10 @@
           </p>
           <h3>Motivatie</h3>
           <p>
-            Het is handig om één vaste plek te hebben waar uitgelegd staat hoe
-            de volledige stack in elkaar zit en welke URL's beschikbaar zijn.
-            Alpine Nginx is extreem licht en verbruikt nauwelijks geheugen.
+            Alpine Nginx is een licht programma dat wijnig geheugen verbruikt
+            daardoor is het perfect voor een infopagina. Op de infopagina staat
+            een overzicht van de werking van de volledige stack en welke url's
+            beschikbaar zijn.
           </p>
           <h3>Technische opmerkingen</h3>
           <p>
@@ -181,20 +368,53 @@
         </div>
 
         <div class="service-card">
-          <h2>FreshRSS (1.24.3) &amp; MariaDB (11.4)</h2>
+          <h2>Uptime Kuma <span class="badge">Monitoring /</span></h2>
           <h3>Algemeen doel</h3>
           <p>
-            FreshRSS is een zelfgehoste RSS-feedaggregator waarmee ik
-            nieuwsbronnen, techblogs en security-updates op één plek volg.
-            MariaDB dient als de relationele database waarin alle gebruikersdata
-            en artikels worden opgeslagen.
+            Uptime Kuma is een zelfgehoste monitoringtool die continu de
+            beschikbaarheid en responstijd van alle interne diensten controleert
+            en als centraal startdashboard op de root (<code>/</code>) fungeert.
           </p>
           <h3>Motivatie</h3>
           <p>
-            Ik wilde een praktische dagelijkse dienst met een echte externe
-            database in mijn stack. FreshRSS is snel, overzichtelijk en heeft
-            geen zware afhankelijkheden, en met MariaDB kan ik netjes een
-            geïsoleerd database-netwerk en Docker secrets toepassen.
+            Ik wou een direct en overzichtelijk monitoringsprogramma waarbij ik
+            alle webapplicaties en achterliggende containers kan controleren of
+            ze nog steeds actief zijn en correct reageren, zonder afhankelijk te
+            zijn van externe monitoringdiensten.
+          </p>
+          <h3>Technische opmerkingen</h3>
+          <p>
+            Uptime Kuma draait op het <code>proxy</code>-netwerk (poort 3001) en
+            controleert interne endpoints rechtstreeks over het Docker-netwerk
+            (zoals <code>http://info-site</code>,
+            <code>http://freshrss/i/</code>,
+            <code>http://todo-app:5000</code> en
+            <code>http://dozzle:8080/logs</code>). Alle monitorconfiguraties en
+            meetgegevens worden bewaard in een SQLite-database in het named
+            volume <code>uptime-kuma-data</code>.
+          </p>
+        </div>
+
+        <div class="service-card">
+          <h2>
+            FreshRSS (1.24.3) &amp; MariaDB (11.4)
+            <span class="badge internal">/rss + Backend DB</span>
+          </h2>
+          <h3>Algemeen doel</h3>
+          <p>
+            FreshRSS is een zelfgehoste RSS-feedaggregator om nieuwsbronnen,
+            blogs en updates centraal te verzamelen en te beheren. MariaDB
+            fungeert daarbij als de externe relationele database voor de
+            applicatiegegevens en instellingen.
+          </p>
+          <h3>Motivatie</h3>
+          <p>
+            Voor deze infrastructuur zocht ik een lichte webapplicatie die
+            samenwerkt met een aparte relationele databasecontainer. FreshRSS is
+            overzichtelijk, heeft weinig zware afhankelijkheden en vormt in
+            combinatie met MariaDB een goede praktijkcase om een geïsoleerd
+            database-netwerk (<code>backend</code>) en Docker secrets toe te
+            passen.
           </p>
           <h3>Technische opmerkingen</h3>
           <p>
@@ -212,13 +432,16 @@
         </div>
 
         <div class="service-card">
-          <h2>Todo-app (Eigen Python Flask Applicatie)</h2>
+          <h2>
+            Todo-app (Eigen Python Flask Applicatie)
+            <span class="badge">Eigen App /todo</span>
+          </h2>
           <h3>Algemeen doel</h3>
           <p>
             Een zelfgeschreven webapplicatie in Python (Flask), HTML en CSS
             waarmee ik mijn persoonlijke takenlijst kan bijhouden, taken als
-            voltooid kan markeren en kan verwijderen, de takenlijst wordt ook
-            aanhoudend (persistent) bijgehouden.
+            voltooid kan markeren en kan verwijderen. De takenlijst wordt
+            persistent opgeslagen.
           </p>
           <h3>Motivatie</h3>
           <p>
@@ -242,7 +465,7 @@
         </div>
 
         <div class="service-card">
-          <h2>Dozzle (v8.12.14)</h2>
+          <h2>Dozzle (v8.12.14) <span class="badge">Logs /logs</span></h2>
           <h3>Algemeen doel</h3>
           <p>
             Dozzle is een realtime webinterface om de stdout/stderr-logs van
@@ -266,29 +489,63 @@
             <code>stripprefix</code>-middleware nodig.
           </p>
         </div>
+      </section>
+
+      <section id="operations">
+        <h1>Operations: Backups &amp; CI/CD</h1>
 
         <div class="service-card">
-          <h2>IT-Tools (2024.10.22)</h2>
-          <h3>Algemeen doel</h3>
+          <h2>Geautomatiseerde Backupstrategie &amp; Restore</h2>
           <p>
-            IT-Tools is een verzameling handige offline-vriendelijke
-            hulpprogramma's voor developers en systeembeheerders (zoals
-            JSON-formatters, Base64-encoders, JWT-decoders en hash-generators).
+            Om dataverlies bij fouten of updates te voorkomen draait via
+            <code>cron</code> elke nacht om <code>03:00</code> het script
+            <code>scripts/backup.sh</code>.
           </p>
-          <h3>Motivatie</h3>
+          <ul>
+            <li>
+              <strong>Consistente database-dump:</strong> Met
+              <code>mariadb-dump</code> wordt een consistente SQL-dump van de
+              FreshRSS-database gemaakt.
+            </li>
+            <li>
+              <strong>Volume-snapshots:</strong> Alle persistente Docker volumes
+              (<code>freshrss-data</code>, <code>freshrss-extensions</code>,
+              <code>todo-data</code> en <code>uptime-kuma-data</code>) plus
+              <code>.env</code> en <code>secrets/</code> worden gebundeld in één
+              afgeschermd <code>.tar.gz</code>-archief (<code>chmod 600</code>)
+              in <code>~/backups</code>.
+            </li>
+            <li>
+              <strong>Retentie &amp; Hersteltest:</strong> Backups ouder dan 7
+              dagen worden automatisch opgeschoond. De herstelprocedure is
+              getest door een wijziging in <code>todo-data</code> terug te
+              draaien vanuit het archief.
+            </li>
+          </ul>
+        </div>
+
+        <div class="service-card">
+          <h2>CI/CD Pipeline (GitHub Actions Self-Hosted Runner)</h2>
           <p>
-            In plaats van gevoelige tokens of configuratiefragmenten in
-            willekeurige publieke websites te plakken, heb ik deze tools liever
-            zelfgehost op mijn eigen server achter mijn eigen login.
+            Op de Ubuntu Server VM draait een
+            <strong>GitHub Actions self-hosted runner</strong>
+            als achtergronddienst (<code>systemd</code>), zodat er geen extra
+            inkomende poorten nodig zijn voor deployments.
           </p>
-          <h3>Technische opmerkingen</h3>
-          <p>
-            De container draait als statische frontend-app op het
-            <code>proxy</code>-netwerk onder <code>/tools</code>, afgeschermd
-            met <code>tinyauth@docker</code> en voorzien van een
-            <code>stripprefix</code>-middleware zodat de interne webserver alles
-            vanaf <code>/</code> serveert.
-          </p>
+          <ul>
+            <li>
+              <strong>Continuous Integration (CI):</strong> Bij elke Pull
+              Request op <code>main</code> valideert
+              <code>.github/workflows/deploy.yml</code> automatisch de syntax en
+              variabelen met <code>docker compose config -q</code>.
+            </li>
+            <li>
+              <strong>Continuous Deployment (CD):</strong> Zodra een Pull
+              Request naar <code>main</code> wordt gemerged, haalt de VM de
+              nieuwste wijzigingen op en rolt de stack automatisch uit met
+              <code>docker compose up -d --build --remove-orphans</code>.
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -306,8 +563,8 @@
           Om de server veilig bereikbaar te maken zonder poorten open te zetten
           op mijn thuisrouter (port forwarding), gebruik ik
           <strong>Tailscale</strong> in combinatie met
-          <strong>Tailscale Funnel / Serve</strong>. Tailscale verzorgt
-          automatisch een geldig TLS-certificaat voor het domein
+          <strong>Tailscale Serve</strong>. Tailscale verzorgt automatisch een
+          geldig TLS-certificaat voor het domein
           <code>devopselian.tailf0b53b.ts.net</code>. Inkomend HTTPS-verkeer op
           poort 443 wordt lokaal doorgestuurd naar Traefik op
           <code>127.0.0.1:8080</code>, terwijl poort 8443 wordt gebruikt voor de
@@ -333,8 +590,8 @@
           of de eigen Todo-app worden lokaal ontwikkeld op een aparte
           feature-branch (GitHub Flow). De <code>main</code>-branch is beschermd
           via een GitHub Branch Ruleset, waardoor aanpassingen altijd eerst via
-          een Pull Request worden gecontroleerd en gemerged voordat ze op de
-          server worden uitgerold.
+          een Pull Request worden gecontroleerd door GitHub Actions en gemerged
+          voordat ze automatisch op de server worden uitgerold.
         </p>
 
         <h2>Stappenplan om deze stack zelf te deployen</h2>
@@ -358,10 +615,15 @@ chmod 600 secrets/db_*.txt
 # 4. Bouw de eigen Todo-app en start alle 8 containers op de achtergrond
 docker compose up -d --build
 
-# 5. Koppel Tailscale Serve/Funnel aan Traefik (poort 8080) en TinyAuth (poort 3000)
-tailscale funnel --bg --https=443 http://127.0.0.1:8080
-tailscale funnel --bg --https=8443 http://127.0.0.1:3000</code></pre>
+# 5. Koppel Tailscale Serve aan Traefik (poort 8080) en TinyAuth (poort 3000)
+sudo tailscale serve --bg --https=443 http://127.0.0.1:8080
+sudo tailscale serve --bg --https=8443 http://127.0.0.1:3000</code></pre>
       </section>
     </main>
+
+    <footer>
+      Infrastructure-as-Code beheerd via GitHub Flow (<code>main</code>) &amp;
+      GitHub Actions • DevOps Self-Hosted Project (Elian)
+    </footer>
   </body>
 </html>

@@ -23,9 +23,10 @@ services:
       - "traefik.http.routers.traefik-dash.rule=PathPrefix(`/traefik`) || PathPrefix(`/api`)"
       - "traefik.http.routers.traefik-dash.entrypoints=web"
       - "traefik.http.routers.traefik-dash.service=api@internal"
-      - "traefik.http.middlewares.traefik-strip.stripprefix.prefixes=/traefik"
-      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker,traefik-strip@docker"
-      - "traefik.http.middlewares.force-https.headers.customrequestheaders.X-Forwarded-Proto=https"
+      - "traefik.http.routers.traefik-dash.priority=100"
+      - "traefik.http.middlewares.traefik-dash-rewrite.replacepathregex.regex=^/traefik/?(.*)"
+      - "traefik.http.middlewares.traefik-dash-rewrite.replacepathregex.replacement=/dashboard/$$1"
+      - "traefik.http.routers.traefik-dash.middlewares=force-https@docker,tinyauth@docker,traefik-dash-rewrite@docker"
 
   tinyauth:
     image: ghcr.io/steveiliop56/tinyauth:v3

@@ -2,9 +2,9 @@ name: Validate & Deploy Self-Hosted Stack
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [main]
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   validate-and-deploy:
@@ -14,7 +14,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate docker-compose syntax (CI)
-        run: docker compose --env-file /home/elian/devops-selfhosted/.env config -q
+        run: |
+          set -a
+          source /home/elian/devops-selfhosted/.env
+          set +a
+          docker compose config -q
 
       - name: Deploy updated stack to VM (CD)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'

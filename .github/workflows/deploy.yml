@@ -9,6 +9,9 @@ on:
 jobs:
   validate-and-deploy:
     runs-on: self-hosted
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -16,7 +19,7 @@ jobs:
       - name: Validate docker-compose syntax (CI)
         run: |
           set -a
-          source /home/elian/devops-selfhosted/.env
+          . /home/elian/devops-selfhosted/.env
           set +a
           docker compose config -q
 
@@ -24,6 +27,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         working-directory: /home/elian/devops-selfhosted
         run: |
+          git config --global --add safe.directory /home/elian/devops-selfhosted
           git fetch origin main
           git reset --hard origin/main
           docker compose up -d --build --remove-orphans

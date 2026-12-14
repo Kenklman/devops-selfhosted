@@ -1,14 +1,18 @@
-# DevOps Project
+# Self-Hosted DevOps Stack
 
-Self-hosted Docker-omgeving op Ubuntu Server, publiek bereikbaar via HTTPS met Tailscale Funnel, Traefik reverse proxy en TinyAuth SSO.
+Volledig geautomatiseerde self-hosted infrastructuur op Ubuntu Server met Docker Compose, Traefik v3.6, TinyAuth SSO, Tailscale Serve/Funnel en GitHub Actions CI/CD.
 
-## Architectuur & Huidige Services
-- **Traefik (`v3.6`)**: Reverse proxy op het `proxy`-netwerk (luistert lokaal op `127.0.0.1:8080`).
-- **TinyAuth (`v3`)**: Centrale SSO-authenticatie voor beveiligde routes (publiek via poort `8443`).
-- **Info-site (`nginx:stable-alpine`)**: Statische documentatiepagina op `/info`.
+## Overzicht & Endpoints
+- **Documentatie & Architectuur (`/info`):** https://devopselian.tailf0b53b.ts.net/info
+- **Monitoring (Uptime Kuma):** https://devopselian.tailf0b53b.ts.net/
+- **Container Logs (Dozzle):** https://devopselian.tailf0b53b.ts.net/logs
+- **Reverse Proxy Dashboard (Traefik):** https://devopselian.tailf0b53b.ts.net/traefik/
+- **RSS Reader (FreshRSS):** https://devopselian.tailf0b53b.ts.net/rss
+- **Todo Applicatie:** https://devopselian.tailf0b53b.ts.net/todo
 
-## Reproduceerbaar opstarten
-1. Clone deze repository op de server.
-2. Maak een `.env`-bestand aan met `SECRET`, `APP_URL` en `USERS` (zie documentatie op `/info`).
-3. Maak een map `secrets/` aan voor database- en applicatiewachtwoorden.
-4. Start de stack met `docker compose up -d`.
+## Architectuur & Beveiliging
+- **HTTPS & Toegang:** Tailscale Serve & Funnel (poorten 443 en 8443) met automatische TLS-certificaten.
+- **Reverse Proxy & SSO:** Traefik v3.6 met `forwardAuth` gekoppeld aan TinyAuth v3.
+- **Netwerkisolatie & Secrets:** Gescheiden `proxy`-netwerk en afgeschermd `backend`-netwerk (`internal: true`) voor MariaDB met Docker secrets.
+- **Backups:** Geautomatiseerde cronjob met gecomprimeerde volume- en database-dumps (`chmod 600`).
+- **CI/CD:** Self-hosted GitHub Actions runner valideert PR's (`docker compose config -q`) en rolt merges naar `main` automatisch uit.

@@ -16,3 +16,12 @@ Volledig geautomatiseerde self-hosted infrastructuur op Ubuntu Server met Docker
 - **Netwerkisolatie & Secrets:** Gescheiden `proxy`-netwerk en afgeschermd `backend`-netwerk (`internal: true`) voor MariaDB met Docker secrets.
 - **Backups:** Geautomatiseerde cronjob met gecomprimeerde volume- en database-dumps (`chmod 600`).
 - **CI/CD:** Self-hosted GitHub Actions runner valideert PR's (`docker compose config -q`) en rolt merges naar `main` automatisch uit.
+
+## Omgevingsvariabelen & Secrets
+- **Gewone omgevingsvariabelen:** Zie `.env.example` in de root van het project. Kopieer dit bestand naar `.env` (`cp .env.example .env`) en vul de gewenste waarden in.
+- **Docker Secrets (`secrets/`):** Gevoelige gegevens (zoals database-wachtwoorden) worden buiten Git gehouden en ingeladen via Docker Secrets in `secrets/db_password.txt` en `secrets/db_root_password.txt`.
+- **Manuele setup-stappen:**
+  1. Kopieer `.env.example` naar `.env` en vul de variabelen aan.
+  2. Maak de map `secrets/` aan en plaats hierin `db_password.txt` en `db_root_password.txt`.
+  3. Start Tailscale Serve/Funnel voor poort `8080` (HTTPS 443) en `3000` (HTTPS 8443).
+  4. Start de stack met `docker compose up -d`.
